@@ -1,69 +1,136 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { auth } from "@/modules/auth/auth";
+import { Button } from "@/components/ui/button";
+import { StaggeredReveal } from "@/components/motion/StaggeredReveal";
+import { HeroGlassScene } from "@/components/motion/HeroGlassScene";
+import { ScrollTransitionSection } from "@/components/motion/ScrollTransitionSection";
 
-export default function Home() {
+export default async function LandingPage() {
+  const session = await auth();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Top Navigation */}
+      <header className="border-b border-[#262e2b] bg-[#151a18] text-[#fafaf9]">
+        <div className="aiyaara-container py-4">
+          <div className="aiyaara-grid items-center">
+            <div className="col-span-2 md:col-span-6 flex items-center gap-3">
+              <Link
+                href="/"
+                className="text-[20px] font-semibold tracking-tight text-[#fafaf9]"
+              >
+                aiyaara
+              </Link>
+              <span className="hidden sm:inline-block type-label text-[#a1a1aa]">
+                Restaurant Operating System
+              </span>
+            </div>
+            <div className="col-span-2 md:col-span-6 flex items-center justify-end gap-5">
+              <Link
+                href="/order/crispy-dosa"
+                className="hidden sm:inline-block type-label text-[#d4d4d8] hover:text-white transition-colors"
+              >
+                Online ordering
+              </Link>
+              <Link
+                href="/book/crispy-dosa"
+                className="hidden sm:inline-block type-label text-[#d4d4d8] hover:text-white transition-colors"
+              >
+                Book table
+              </Link>
+              <Link
+                href={session?.user ? "/dashboard" : "/login"}
+                className="type-label text-[#fafaf9] hover:text-[#b8d3cc] transition-colors"
+              >
+                {session?.user ? "Open workspace" : "Sign in"}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <ScrollTransitionSection
+          hero={
+            <div className="aiyaara-grid items-center">
+              <div className="col-span-4 md:col-span-7 space-y-6">
+                <p className="type-label uppercase tracking-[0.08em] text-[#8bc2b5]">
+                  For UK independent restaurants &amp; multi-location groups
+                </p>
+                <StaggeredReveal
+                  headline="Every order. Every table. Every operation."
+                  supportingText="aiyaara brings point of sale, kitchen display, floor service, inventory, bookings, and operational intelligence into one calm, reliable system built for British hospitality."
+                  cta={
+                    <Button asChild size="lg">
+                      <Link href={session?.user ? "/dashboard" : "/login"}>
+                        {session?.user ? "Go to dashboard" : "Sign in to workspace"}
+                        <ArrowRight className="h-4 w-4 aiyaara-arrow" strokeWidth={1.75} />
+                      </Link>
+                    </Button>
+                  }
+                  secondaryLink={
+                    <Link
+                      href="/login?demo=owner"
+                      className="type-label text-[#d4d4d8] hover:text-white underline underline-offset-4 transition-colors"
+                    >
+                      Explore Crispy Dosa demo
+                    </Link>
+                  }
+                />
+              </div>
+
+              <div className="col-span-4 md:col-span-5">
+                <HeroGlassScene />
+              </div>
+            </div>
+          }
+          followingSection={
+            <div className="aiyaara-grid">
+              <div className="col-span-4 md:col-span-4 space-y-2">
+                <p className="type-label text-[var(--text-muted)]">
+                  01 · Front &amp; Back of House
+                </p>
+                <p className="type-body text-[var(--text-primary)]">
+                  Unified POS, kitchen display, aggregator orders, UK 14 allergen
+                  tracking, and instant 86 availability.
+                </p>
+              </div>
+              <div className="col-span-4 md:col-span-4 space-y-2">
+                <p className="type-label text-[var(--text-muted)]">
+                  02 · Guest &amp; Floor Experience
+                </p>
+                <p className="type-body text-[var(--text-primary)]">
+                  Visual floor-plan editor, cinema-style table booking, direct
+                  online ordering, and configurable guest loyalty.
+                </p>
+              </div>
+              <div className="col-span-4 md:col-span-4 space-y-2">
+                <p className="type-label text-[var(--text-muted)]">
+                  03 · Real-Data AI &amp; Offline PWA
+                </p>
+                <p className="type-body text-[var(--text-primary)]">
+                  Deterministic SQL intelligence with source attribution, plus
+                  IndexedDB queuing when Wi-Fi drops.
+                </p>
+              </div>
+            </div>
+          }
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
       </main>
+
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+        <div className="aiyaara-container py-6">
+          <div className="aiyaara-grid items-center">
+            <div className="col-span-4 md:col-span-6 type-label text-[var(--text-muted)]">
+              aiyaara · Restaurant Operating System
+            </div>
+            <div className="col-span-4 md:col-span-6 md:text-right type-label text-[var(--text-muted)]">
+              Demo tenant: Crispy Dosa (Harrow &amp; Reading)
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

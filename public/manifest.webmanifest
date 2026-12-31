@@ -1,0 +1,16 @@
+{
+  "name": "aiyaara — Restaurant Operating System",
+  "short_name": "aiyaara",
+  "description": "Every order. Every table. Every operation.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#255e52",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

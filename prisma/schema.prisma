@@ -1,0 +1,674 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleName {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum OrderChannel {
+  POS
+  ONLINE
+  DELIVEROO
+  UBER_EATS
+  JUST_EAT
+  PHONE
+  QR
+}
+
+enum PaymentMethod {
+  CARD
+  CASH
+  ONLINE
+  AGGREGATOR
+  SPLIT
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum TableStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  CLEANING
+}
+
+enum ReservationStatus {
+  CONFIRMED
+  SEATED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+}
+
+enum MovementType {
+  RESTOCK
+  USAGE
+  WASTE
+  ADJUSTMENT
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+enum SyncStatus {
+  PENDING
+  SYNCED
+  FAILED
+}
+
+model Organisation {
+  id                 String              @id @default(cuid())
+  name               String
+  slug               String              @unique
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  restaurants        Restaurant[]
+  locations          Location[]
+  roles              Role[]
+  users              User[]
+  menuCategories     MenuCategory[]
+  menuItems          MenuItem[]
+  modifiers          Modifier[]
+  ingredients        Ingredient[]
+  recipes            Recipe[]
+  allergens          Allergen[]
+  floors             Floor[]
+  tables             Table[]
+  customers          Customer[]
+  orders             Order[]
+  payments           Payment[]
+  reservations       Reservation[]
+  inventoryMovements InventoryMovement[]
+  suppliers          Supplier[]
+  purchaseOrders     PurchaseOrder[]
+  auditLogs          AuditLog[]
+  devices            Device[]
+  syncEvents         SyncEvent[]
+  loyaltyConfigs     LoyaltyConfig[]
+  loyaltyVouchers    LoyaltyVoucher[]
+  referralRecords    ReferralRecord[]
+}
+
+model Restaurant {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  name           String
+  logoUrl        String?
+  restaurantType String       @default("South Indian & Casual Dining")
+  email          String
+  phone          String
+  addressLine1   String
+  city           String       @default("London")
+  postcode       String
+  timezone       String       @default("Europe/London")
+  currency       String       @default("GBP")
+  vatEnabled     Boolean      @default(true)
+  vatNumber      String?
+  vatRate        Float        @default(20.0)
+  openingHours   Json?
+  onboardingDone Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  locations      Location[]
+}
+
+model Location {
+  id                 String              @id @default(cuid())
+  organisationId     String
+  organisation       Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  restaurantId       String
+  restaurant         Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name               String
+  code               String
+  addressLine1       String
+  city               String              @default("London")
+  postcode           String
+  phone              String
+  email              String?
+  timezone           String              @default("Europe/London")
+  currency           String              @default("GBP")
+  isActive           Boolean             @default(true)
+  isPrimary          Boolean             @default(false)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  users              User[]
+  menuCategories     MenuCategory[]
+  menuItems          MenuItem[]
+  modifiers          Modifier[]
+  ingredients        Ingredient[]
+  recipes            Recipe[]
+  floors             Floor[]
+  tables             Table[]
+  customers          Customer[]
+  orders             Order[]
+  payments           Payment[]
+  reservations       Reservation[]
+  inventoryMovements InventoryMovement[]
+  suppliers          Supplier[]
+  purchaseOrders     PurchaseOrder[]
+  auditLogs          AuditLog[]
+  devices            Device[]
+  syncEvents         SyncEvent[]
+
+  @@unique([organisationId, code])
+}
+
+model Role {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  name           RoleName
+  description    String?
+  permissions    Json         @default("[]")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  users          User[]
+
+  @@unique([organisationId, name])
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  organisationId     String
+  organisation       Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId         String?
+  location           Location?           @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  roleId             String
+  role               Role                @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  roleName           RoleName            @default(STAFF)
+  name               String
+  email              String              @unique
+  passwordHash       String
+  pinCode            String?
+  phone              String?
+  isActive           Boolean             @default(true)
+  lastLoginAt        DateTime?
+  resetToken         String?
+  resetExpiresAt     DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  orders             Order[]
+  inventoryMovements InventoryMovement[]
+  auditLogs          AuditLog[]
+}
+
+model MenuCategory {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  sortOrder      Int          @default(0)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  items          MenuItem[]
+}
+
+model MenuItem {
+  id             String             @id @default(cuid())
+  organisationId String
+  organisation   Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location           @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       MenuCategory       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  sku            String?
+  price          Float
+  costPrice      Float              @default(0)
+  vatRate        Float              @default(20.0)
+  prepTimeMins   Int                @default(10)
+  isVegetarian   Boolean            @default(true)
+  isVegan            Boolean            @default(false)
+  isAvailable        Boolean            @default(true)
+  unavailableUntil   DateTime?
+  station            String             @default("HOT_TAWA")
+  allergenVerified   Boolean            @default(false)
+  allergenVerifiedBy String?
+  allergenVerifiedAt DateTime?
+  imageUrl           String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  modifiers      Modifier[]
+  recipes        Recipe[]
+  allergens      MenuItemAllergen[]
+  orderItems     OrderItem[]
+}
+
+model Modifier {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  menuItemId     String?
+  menuItem       MenuItem?    @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name           String
+  groupName      String       @default("Add-ons & Fillings")
+  price          Float        @default(0)
+  isAvailable    Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Ingredient {
+  id                 String              @id @default(cuid())
+  organisationId     String
+  organisation       Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId         String
+  location           Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  supplierId         String?
+  supplier           Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  name               String
+  sku                String?
+  unit               String              @default("kg")
+  currentStock       Float               @default(0)
+  parLevel           Float               @default(10)
+  reorderPoint       Float               @default(5)
+  costPerUnit        Float               @default(0)
+  category           String              @default("Dry Goods")
+  isAvailable        Boolean             @default(true)
+  allergenCodes      Json                @default("[]")
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  recipeIngredients  RecipeIngredient[]
+  inventoryMovements InventoryMovement[]
+}
+
+model Recipe {
+  id             String             @id @default(cuid())
+  organisationId String
+  organisation   Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location           @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  menuItemId     String
+  menuItem       MenuItem           @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name           String
+  yieldServings  Int                @default(1)
+  instructions   String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  ingredients    RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id           String     @id @default(cuid())
+  recipeId     String
+  recipe       Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  quantity     Float
+  unit         String
+  createdAt    DateTime   @default(now())
+
+  @@unique([recipeId, ingredientId])
+}
+
+model Allergen {
+  id             String             @id @default(cuid())
+  organisationId String
+  organisation   Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String
+  description    String?
+  createdAt      DateTime           @default(now())
+  menuItems      MenuItemAllergen[]
+
+  @@unique([organisationId, code])
+}
+
+model MenuItemAllergen {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  allergenId String
+  allergen   Allergen @relation(fields: [allergenId], references: [id], onDelete: Cascade)
+  severity           String   @default("CONTAINS")
+  crossContamination Boolean  @default(false)
+  isInherited        Boolean  @default(false)
+  notes              String?
+
+  @@unique([menuItemId, allergenId])
+}
+
+model Floor {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name           String
+  sortOrder      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  tables         Table[]
+}
+
+model Table {
+  id             String        @id @default(cuid())
+  organisationId String
+  organisation   Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  floorId        String
+  floor          Floor         @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  number         String
+  name           String?
+  capacity       Int           @default(4)
+  status         TableStatus   @default(AVAILABLE)
+  posX           Int           @default(0)
+  posY           Int           @default(0)
+  width          Int           @default(84)
+  height         Int           @default(84)
+  rotation       Int           @default(0)
+  shape          String        @default("SQUARE")
+  mergedGroupId  String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  orders         Order[]
+  reservations   Reservation[]
+
+  @@unique([locationId, number])
+}
+
+model Customer {
+  id             String        @id @default(cuid())
+  organisationId String
+  organisation   Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name           String
+  email          String?
+  phone          String?
+  dietaryNotes     String?
+  birthday         DateTime?
+  marketingConsent Boolean       @default(false)
+  referralCode     String?
+  loyaltyPoints    Int           @default(0)
+  loyaltyTier    String        @default("BRONZE")
+  totalVisits    Int           @default(0)
+  totalSpent     Float         @default(0)
+  lastVisitAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  orders          Order[]
+  reservations    Reservation[]
+  loyaltyVouchers LoyaltyVoucher[]
+  referralsSent   ReferralRecord[]
+}
+
+model Order {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderNumber    String
+  channel        OrderChannel @default(POS)
+  status         OrderStatus  @default(PENDING)
+  tableId        String?
+  table          Table?       @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  customerId     String?
+  customer       Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  staffId        String?
+  staff          User?        @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  guestName      String?
+  notes          String?
+  subtotal        Float        @default(0)
+  vatAmount       Float        @default(0)
+  discount        Float        @default(0)
+  total           Float        @default(0)
+  fulfilmentType  String       @default("DINE_IN")
+  scheduledFor    DateTime?
+  deliveryAddress   String?
+  idempotencyKey    String?      @unique
+  isHeld            Boolean      @default(false)
+  priority          String       @default("NORMAL")
+  inventoryDeducted Boolean      @default(false)
+  refundedAmount    Float        @default(0)
+  externalRef       String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  items          OrderItem[]
+  payments       Payment[]
+
+  @@index([organisationId, locationId, createdAt])
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+  name       String
+  quantity   Int      @default(1)
+  unitPrice  Float
+  totalPrice Float
+  modifiers       Json?
+  notes           String?
+  station         String   @default("HOT_TAWA")
+  allergenWarning String?
+  status          String   @default("PENDING")
+  createdAt  DateTime @default(now())
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  organisationId String
+  organisation   Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderId        String
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount         Float
+  tipAmount      Float         @default(0)
+  method         PaymentMethod @default(CARD)
+  status         PaymentStatus @default(PAID)
+  reference      String?
+  processedAt    DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+}
+
+model Reservation {
+  id             String            @id @default(cuid())
+  organisationId String
+  organisation   Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  tableId        String?
+  table          Table?            @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  customerId     String?
+  customer       Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  guestName      String
+  guestPhone     String
+  guestEmail     String?
+  partySize      Int               @default(2)
+  reservedAt    DateTime
+  durationMins  Int               @default(90)
+  bufferMins    Int               @default(15)
+  status        ReservationStatus @default(CONFIRMED)
+  notes         String?
+  source        String            @default("DIRECT")
+  holdToken     String?
+  holdExpiresAt DateTime?
+  depositAmount Float             @default(0)
+  depositStatus String            @default("NONE")
+  isProvisional Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model InventoryMovement {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  ingredientId   String
+  ingredient     Ingredient   @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type           MovementType
+  quantity       Float
+  reason         String?
+  createdAt      DateTime     @default(now())
+}
+
+model Supplier {
+  id             String          @id @default(cuid())
+  organisationId String
+  organisation   Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name           String
+  contactName    String?
+  email          String?
+  phone          String?
+  category       String          @default("Produce & Dry Goods")
+  leadTimeDays   Int             @default(2)
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  ingredients    Ingredient[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id             String              @id @default(cuid())
+  organisationId String
+  organisation   Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  supplierId     String
+  supplier       Supplier            @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  poNumber       String
+  status         PurchaseOrderStatus @default(DRAFT)
+  items          Json                @default("[]")
+  totalAmount    Float               @default(0)
+  expectedAt     DateTime?
+  receivedAt     DateTime?
+  notes          String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model AuditLog {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String?
+  location       Location?    @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action         String
+  entity         String
+  entityId       String?
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+}
+
+model Device {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name           String
+  deviceType     String       @default("POS_TABLET")
+  identifier     String       @unique
+  isOnline       Boolean      @default(true)
+  lastSeenAt     DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  syncEvents     SyncEvent[]
+}
+
+model SyncEvent {
+  id             String     @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location   @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  deviceId       String?
+  device         Device?    @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  eventType      String
+  payload        Json
+  status         SyncStatus @default(PENDING)
+  syncedAt       DateTime?
+  error          String?
+  createdAt      DateTime   @default(now())
+}
+
+model LoyaltyConfig {
+  id               String       @id @default(cuid())
+  organisationId   String       @unique
+  organisation     Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  pointsPerPound   Float        @default(1)
+  rewardThreshold  Int          @default(100)
+  rewardValueGbp   Float        @default(5)
+  birthdayBonusPts Int          @default(50)
+  referralBonusPts Int          @default(50)
+  isActive         Boolean      @default(true)
+  updatedAt        DateTime     @updatedAt
+}
+
+model LoyaltyVoucher {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  customerId     String
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  code           String       @unique
+  title          String
+  discountGbp    Float        @default(5)
+  pointsCost     Int          @default(100)
+  isRedeemed     Boolean      @default(false)
+  expiresAt      DateTime?
+  createdAt      DateTime     @default(now())
+}
+
+model ReferralRecord {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  referrerId     String
+  referrer       Customer     @relation(fields: [referrerId], references: [id], onDelete: Cascade)
+  referredName   String
+  referredEmail  String
+  bonusPoints    Int          @default(50)
+  status         String       @default("COMPLETED")
+  createdAt      DateTime     @default(now())
+}
